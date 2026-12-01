@@ -150,6 +150,97 @@
     .picking-list ul { margin: 0; padding-left: 20px; }
     .picking-list li { font-size: 16px; padding: 3px 0; }
 
+    /* CHECKBOXES TOUCH (TRIAGEM: TROCA DE PLUG E STATUS COMUNICAÇÃO) */
+    .check-toggle-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .check-toggle-option {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px;
+      border: 2px solid #ced4da;
+      border-radius: 8px;
+      background-color: #f8f9fa;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 15px;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .check-toggle-option input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      accent-color: #0056b3;
+    }
+    .check-toggle-option.selected-ok {
+      background-color: #d4edda;
+      border-color: #28a745;
+      color: #155724;
+    }
+    .check-toggle-option.selected-warn {
+      background-color: #fff3cd;
+      border-color: #fd7e14;
+      color: #856404;
+    }
+    .check-toggle-option.selected-danger {
+      background-color: #f8d7da;
+      border-color: #dc3545;
+      color: #721c24;
+    }
+    .triagem-destino-banner {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      background-color: #e2e3e5;
+      color: #383d41;
+      border-left: 5px solid #6c757d;
+    }
+    .triagem-destino-banner.manutencao {
+      background-color: #fff3cd;
+      color: #856404;
+      border-left-color: #fd7e14;
+    }
+
+    /* TABELA DE PRÉ-RESERVAS */
+    .pre-reserva-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .pre-reserva-table th, .pre-reserva-table td {
+      padding: 10px 8px;
+      border: 1px solid #dee2e6;
+      text-align: left;
+    }
+    .pre-reserva-table th {
+      background-color: #6f42c1;
+      color: white;
+    }
+    .btn-mini {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .btn-mini-convert { background-color: #28a745; }
+    .btn-mini-convert:hover { background-color: #218838; }
+    .btn-mini-cancel { background-color: #dc3545; }
+    .btn-mini-cancel:hover { background-color: #c82333; }
+
     /* ESTILOS DAS ABAS TOUCH DE STATUS (MOVIMENTAÇÃO MANUAL) */
     .status-tabs-grid {
       display: grid;
@@ -308,6 +399,7 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="mudarAba('telaDashboardMov', this)">Dashboard & Movimentação</button>
     <button class="tab-btn" onclick="mudarAba('telaReservaLote', this)">Reserva Automática</button>
+    <button class="tab-btn" onclick="mudarAba('telaPreReserva', this)">Pré-Reserva</button>
     <button class="tab-btn" onclick="mudarAba('telaExpedicao', this)">Expedição (Retirada)</button>
     <button class="tab-btn" onclick="mudarAba('telaEntrada', this)">Entrada (Triagem)</button>
     <button class="tab-btn" onclick="mudarAba('telaPosManut', this)">Pós-Manutenção</button>
@@ -421,6 +513,34 @@
     <div id="loteListaSeriais" style="display: none; margin-top: 15px;" class="picking-list"></div>
   </div>
 
+  <!-- TELA PRÉ-RESERVA (FILA DE ESPERA QUANDO ESTOQUE ESTÁ ZERADO) -->
+  <div id="telaPreReserva" class="screen">
+    <h2 style="color: #6f42c1;">Pré-Reserva (Fila de Espera)</h2>
+    <p style="font-size: 13px; color: #555; margin-top: -10px; margin-bottom: 15px;">
+      Registre aqui pedidos de clientes quando não houver baterias disponíveis no estoque para reservar de imediato.
+    </p>
+    <form id="formPreReserva" onsubmit="event.preventDefault();">
+      <div class="form-group"><label>Operador:</label><input type="text" id="preOperador" class="input-operador" required></div>
+      <div class="form-group"><label>Nome do Cliente:</label><input type="text" id="preCliente" required placeholder="Nome da empresa ou cliente"></div>
+      <div class="form-group"><label>Quantidade Desejada:</label><input type="number" id="preQuantidade" min="1" required placeholder="Ex: 10"></div>
+      <div class="form-group"><label>Observações (Prazo, prioridade, contato):</label><textarea id="preObs" rows="2" placeholder="Opcional"></textarea></div>
+      <button type="button" class="btn-submit" onclick="enviarPreReserva(this)" style="background: #6f42c1;">📝 Registrar Pré-Reserva</button>
+    </form>
+    <div id="preMensagem" class="msg"></div>
+    <div id="preListaPickingConvertida" style="display: none; margin-top: 15px;" class="picking-list"></div>
+
+    <hr style="margin: 25px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <h3 style="color: #6f42c1; margin: 0;">Pré-Reservas Pendentes</h3>
+      <button type="button" onclick="carregarPreReservas()" style="padding: 6px 12px; background: #6f42c1; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;">
+        🔄 Atualizar Lista
+      </button>
+    </div>
+    <div id="containerTabelaPreReservas" style="overflow-x: auto; margin-top: 10px;">
+      <p style="color: #666; font-size: 13px;">Carregando pré-reservas...</p>
+    </div>
+  </div>
+
   <!-- TELA EXPEDIÇÃO / RETIRADA -->
   <div id="telaExpedicao" class="screen">
     <h2>Expedição (Retirada de Baterias)</h2>
@@ -433,13 +553,14 @@
       <div id="expListaSeriais" class="picking-list" style="margin-bottom: 15px;"></div>
       <form id="formConfirmarExpedicao" onsubmit="event.preventDefault();">
         <div class="form-group"><label>Operador (Quem retirou dos paletes):</label><input type="text" id="expOperador" class="input-operador" required></div>
+        <div class="form-group"><label>Observações da Expedição:</label><textarea id="expObservacoes" rows="2" placeholder="Ex: Transportadora, placa, nota fiscal ou responsável pela retirada (opcional)"></textarea></div>
         <button type="button" class="btn-submit" onclick="confirmarExpedicao(this)">✅ Confirmar Retirada / Envio ao Cliente</button>
       </form>
       <div id="expMensagemConfirmacao" class="msg"></div>
     </div>
   </div>
 
-  <!-- TELA ENTRADA -->
+  <!-- TELA ENTRADA (TRIAGEM) -->
   <div id="telaEntrada" class="screen">
     <h2>Cadastro Inicial (Triagem)</h2>
     <form id="formEntrada" onsubmit="event.preventDefault();">
@@ -451,9 +572,6 @@
           <button type="button" class="btn-inline-ble btn-inline-sn btn-req-ble" disabled onclick="solicitarComandoBLE('SN', 'entCodigo', 'entMensagem')">📟 Ler SN</button>
         </div>
       </div>
-      <div class="form-group" style="display:flex; gap:10px; align-items:center;">
-        <input type="checkbox" id="entSemSN" tabindex="-1" style="width:20px; height:20px;"><label for="entSemSN" style="margin:0;">Bateria SEM Serial (Usar Temporário)</label>
-      </div>
       <div class="form-group">
         <label>SOH Inicial (%):</label>
         <div class="input-with-btn">
@@ -461,14 +579,41 @@
           <button type="button" class="btn-inline-ble btn-inline-soh btn-req-ble" disabled onclick="solicitarComandoBLE('SOH', 'entSoh', 'entMensagem')">🔋 Ler SOH</button>
         </div>
       </div>
+
+      <!-- CHECKBOXES PARA TROCA DE PLUG -->
       <div class="form-group">
         <label>Troca de Plug:</label>
-        <select id="entPlug"><option value="Não">Não</option><option value="Sim">Sim</option></select>
+        <div class="check-toggle-group">
+          <label class="check-toggle-option selected-ok" id="lblPlugNao">
+            <input type="checkbox" id="chkPlugNao" checked onchange="selecionarCheckboxPlug('Não')">
+            Não (Manter Triagem)
+          </label>
+          <label class="check-toggle-option" id="lblPlugSim">
+            <input type="checkbox" id="chkPlugSim" onchange="selecionarCheckboxPlug('Sim')">
+            Sim (Enviar p/ Manutenção)
+          </label>
+        </div>
       </div>
+
+      <!-- CHECKBOXES PARA STATUS DA COMUNICAÇÃO -->
       <div class="form-group">
         <label>Status da Comunicação:</label>
-        <select id="entCom"><option value="OK">OK</option><option value="Falha">Falha</option></select>
+        <div class="check-toggle-group">
+          <label class="check-toggle-option selected-ok" id="lblComOk">
+            <input type="checkbox" id="chkComOk" checked onchange="selecionarCheckboxCom('OK')">
+            OK (Manter Triagem)
+          </label>
+          <label class="check-toggle-option" id="lblComFalha">
+            <input type="checkbox" id="chkComFalha" onchange="selecionarCheckboxCom('Falha')">
+            Falha (Enviar p/ Manutenção)
+          </label>
+        </div>
       </div>
+
+      <div id="bannerDestinoTriagem" class="triagem-destino-banner">
+        📋 Destino automático após salvar: <b>Em Triagem</b>
+      </div>
+
       <div class="form-group"><label>Observações:</label><textarea id="entObs" rows="2"></textarea></div>
       <button type="button" class="btn-submit" onclick="enviarEntrada(this)">Registrar Entrada</button>
     </form>
@@ -486,9 +631,6 @@
           <input type="text" id="posCodigo" required placeholder="Clique em Ler SN ou digite..." onchange="validarCodigoBase(this, 'posMensagem')">
           <button type="button" class="btn-inline-ble btn-inline-sn btn-req-ble" disabled onclick="solicitarComandoBLE('SN', 'posCodigo', 'posMensagem')">📟 Ler SN</button>
         </div>
-      </div>
-      <div class="form-group" style="display:flex; gap:10px; align-items:center;">
-        <input type="checkbox" id="posSemSN" tabindex="-1" style="width:20px; height:20px;"><label for="posSemSN" style="margin:0;">Bateria SEM Serial (Usar Temporário)</label>
       </div>
       <div class="form-group"><label>SOH Inicial (Antes):</label><input type="text" id="posSohIni" placeholder="Digite ou busque na base" required></div>
       <div class="form-group">
@@ -530,8 +672,6 @@
   // =========================================================
   // CONEXÃO COM A API DO GOOGLE APPS SCRIPT (FETCH)
   // =========================================================
-  // Você pode colar sua URL /exec diretamente abaixo entre as aspas,
-  // ou configurar pelo botão "Configurar Link Planilha" na própria tela!
   const URL_APPS_SCRIPT_PADRAO = "https://script.google.com/macros/s/AKfycbxs1qkQf_H54_yxaLGcEkxR4fsCajJTeqVRSMwpIYL-IgJwmxAF2FG8ngfXLaDae-VmCA/exec";
 
   function obterUrlApi() {
@@ -547,7 +687,7 @@
       lbl.innerText = "✅ Planilha Google Conectada";
     } else {
       bar.classList.remove('ok');
-      lbl.innerText = "⚠️ Planilha Google não vinculada. Clique ao lado para colar o link /exec.";
+      lbl.innerText = "https://script.google.com/macros/s/AKfycbwJLACWnGG7bLg9Or6ZcmoA5gX6Smv7HbDeS2JqwzoUOMRivz8IvHWcC1XqK56nD5HLCQ/exec";
     }
   }
 
@@ -568,6 +708,7 @@
       if (limpa) {
         carregarDashboard();
         carregarPaletesDisponiveis();
+        carregarPreReservas();
       }
     }
   }
@@ -753,6 +894,63 @@
   }
 
   // =========================================================
+  // CHECKBOXES EXCLUSIVOS NA TRIAGEM (TROCA PLUG & COMUNICAÇÃO)
+  // =========================================================
+  function selecionarCheckboxPlug(opcao) {
+    const chkNao = document.getElementById('chkPlugNao');
+    const chkSim = document.getElementById('chkPlugSim');
+    const lblNao = document.getElementById('lblPlugNao');
+    const lblSim = document.getElementById('lblPlugSim');
+
+    if (opcao === 'Sim') {
+      chkSim.checked = true;
+      chkNao.checked = false;
+      lblSim.classList.add('selected-warn');
+      lblNao.classList.remove('selected-ok');
+    } else {
+      chkNao.checked = true;
+      chkSim.checked = false;
+      lblNao.classList.add('selected-ok');
+      lblSim.classList.remove('selected-warn');
+    }
+    atualizarBannerDestinoTriagem();
+  }
+
+  function selecionarCheckboxCom(opcao) {
+    const chkOk = document.getElementById('chkComOk');
+    const chkFalha = document.getElementById('chkComFalha');
+    const lblOk = document.getElementById('lblComOk');
+    const lblFalha = document.getElementById('lblComFalha');
+
+    if (opcao === 'Falha') {
+      chkFalha.checked = true;
+      chkOk.checked = false;
+      lblFalha.classList.add('selected-danger');
+      lblOk.classList.remove('selected-ok');
+    } else {
+      chkOk.checked = true;
+      chkFalha.checked = false;
+      lblOk.classList.add('selected-ok');
+      lblFalha.classList.remove('selected-danger');
+    }
+    atualizarBannerDestinoTriagem();
+  }
+
+  function atualizarBannerDestinoTriagem() {
+    const plugSim = document.getElementById('chkPlugSim').checked;
+    const comFalha = document.getElementById('chkComFalha').checked;
+    const banner = document.getElementById('bannerDestinoTriagem');
+
+    if (plugSim || comFalha) {
+      banner.classList.add('manutencao');
+      banner.innerHTML = '🔧 Destino automático após salvar: <b>Enviar para Manutenção</b>';
+    } else {
+      banner.classList.remove('manutencao');
+      banner.innerHTML = '📋 Destino automático após salvar: <b>Manter em Triagem</b>';
+    }
+  }
+
+  // =========================================================
   // LÓGICA DA APLICAÇÃO
   // =========================================================
   var bateriasParaExpedir = [];
@@ -763,6 +961,7 @@
     if (obterUrlApi()) {
       carregarDashboard();
       carregarPaletesDisponiveis();
+      carregarPreReservas();
     }
     
     var camposOperador = document.querySelectorAll('.input-operador');
@@ -896,6 +1095,10 @@
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById(idTela).classList.add('active');
     if (btnElemento) btnElemento.classList.add('active');
+
+    if (idTela === 'telaPreReserva') {
+      carregarPreReservas();
+    }
   }
 
   function gerarHtmlAbasPaletes(listaPaletes, contexto, paleteSelecionadoAtual) {
@@ -1004,6 +1207,7 @@
         <div class="card" style="border-bottom: 4px solid #ffc107;"><h3>${resumo['Em Triagem'] || 0}</h3><span>Em Triagem</span></div>
         <div class="card" style="border-bottom: 4px solid #fd7e14;"><h3>${resumo['Em Manutenção'] || 0}</h3><span>Em Manutenção</span></div>
         <div class="card" style="border-bottom: 4px solid #17a2b8;"><h3>${resumo['Reserva'] || 0}</h3><span>Reservadas</span></div>
+        <div class="card" style="border-bottom: 4px solid #6f42c1; cursor: pointer;" onclick="mudarAba('telaPreReserva', document.querySelectorAll('.tab-btn')[2])"><h3 style="color:#6f42c1;">${resumo['PreReservasPendentes'] || 0}</h3><span style="color:#6f42c1;">Pré-Reservas</span></div>
         <div class="card" style="border-bottom: 4px solid #28a745;"><h3>${resumo['Em Cliente'] || 0}</h3><span>Nos Clientes</span></div>
         <div class="card" style="border-bottom: 4px solid #20c997;"><h3>${resumo['Estoque'] || 0}</h3><span>Estoque Prontas</span></div>
       `;
@@ -1065,6 +1269,123 @@
     }
   }
 
+  // =========================================================
+  // FUNÇÕES DA TELA PRÉ-RESERVA
+  // =========================================================
+  async function enviarPreReserva(btn) {
+    var msgDiv = document.getElementById('preMensagem');
+    var dados = {
+      operador: document.getElementById('preOperador').value.trim(),
+      cliente: document.getElementById('preCliente').value.trim(),
+      quantidade: document.getElementById('preQuantidade').value,
+      observacoes: document.getElementById('preObs').value.trim()
+    };
+
+    if (!dados.cliente || !dados.quantidade || dados.quantidade <= 0) {
+      return alert('Preencha o nome do cliente e a quantidade desejada.');
+    }
+
+    btn.disabled = true;
+    msgDiv.innerHTML = '<span style="color: blue;">A gravar pré-reserva...</span>';
+
+    try {
+      const res = await chamarBackend('criarPreReserva', dados);
+      if (res.sucesso) {
+        msgDiv.innerHTML = '<span style="color: green;">✅ ' + res.mensagem + '</span>';
+        document.getElementById('preCliente').value = '';
+        document.getElementById('preQuantidade').value = '';
+        document.getElementById('preObs').value = '';
+        carregarPreReservas();
+        carregarDashboard();
+      } else {
+        msgDiv.innerHTML = '<span style="color: red;">❌ ' + res.mensagem + '</span>';
+      }
+    } catch (e) {
+      msgDiv.innerHTML = '<span style="color: red;">❌ ' + e.message + '</span>';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function carregarPreReservas() {
+    var container = document.getElementById('containerTabelaPreReservas');
+    try {
+      const lista = await chamarBackend('obterPreReservasPendentes');
+      if (!lista || lista.length === 0) {
+        container.innerHTML = '<p style="color: #666; font-size: 13px; background: #f8f9fa; padding: 12px; border-radius: 6px; text-align: center;">Nenhuma pré-reserva pendente no momento.</p>';
+        return;
+      }
+
+      var html = '<table class="pre-reserva-table"><thead><tr>';
+      html += '<th>Data/Hora</th><th>Cliente</th><th style="text-align:center;">Qtd.</th><th>Operador</th><th>Observações</th><th>Ações</th>';
+      html += '</tr></thead><tbody>';
+
+      lista.forEach(function(item) {
+        html += `<tr>
+          <td>${item.dataHora}</td>
+          <td><b>${item.cliente}</b></td>
+          <td style="text-align:center; font-weight:bold; color:#6f42c1; font-size:15px;">${item.quantidade}</td>
+          <td>${item.operador}</td>
+          <td>${item.observacoes}</td>
+          <td>
+            <button type="button" class="btn-mini btn-mini-convert" onclick="acaoConverterPreReserva(${item.linha}, '${item.cliente.replace(/'/g, "\\'")}', ${item.quantidade})">🔄 Reservar Agora</button>
+            <button type="button" class="btn-mini btn-mini-cancel" onclick="acaoCancelarPreReserva(${item.linha}, '${item.cliente.replace(/'/g, "\\'")}')">✖ Cancelar</button>
+          </td>
+        </tr>`;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    } catch (e) {
+      container.innerHTML = `<p style="color:red;">Erro ao carregar pré-reservas: ${e.message}</p>`;
+    }
+  }
+
+  async function acaoConverterPreReserva(linha, cliente, quantidade) {
+    var operador = document.getElementById('preOperador').value.trim() || localStorage.getItem('operadorFixo') || 'Não identificado';
+    if (!confirm(`Tentar converter a pré-reserva de ${quantidade} bateria(s) para "${cliente}" usando o estoque disponível agora?`)) {
+      return;
+    }
+
+    var msgDiv = document.getElementById('preMensagem');
+    var divPicking = document.getElementById('preListaPickingConvertida');
+    divPicking.style.display = 'none';
+    msgDiv.innerHTML = '<span style="color: blue;">⏳ Verificando estoque e convertendo reserva...</span>';
+
+    try {
+      const res = await chamarBackend('converterPreReserva', { linha: linha, operador: operador });
+      if (res.sucesso) {
+        msgDiv.innerHTML = '<span style="color: green;">✅ ' + res.mensagem + '</span>';
+        if (res.selecionadas && res.selecionadas.length > 0) {
+          divPicking.innerHTML = renderizarMapasPicking(res.selecionadas);
+          divPicking.style.display = 'block';
+        }
+        carregarPreReservas();
+        carregarDashboard();
+      } else {
+        msgDiv.innerHTML = '<span style="color: red;">❌ ' + res.mensagem + '</span>';
+      }
+    } catch (e) {
+      msgDiv.innerHTML = '<span style="color: red;">❌ ' + e.message + '</span>';
+    }
+  }
+
+  async function acaoCancelarPreReserva(linha, cliente) {
+    if (!confirm(`Deseja realmente cancelar a pré-reserva do cliente "${cliente}"?`)) return;
+
+    var msgDiv = document.getElementById('preMensagem');
+    try {
+      const res = await chamarBackend('cancelarPreReserva', { linha: linha });
+      if (res.sucesso) {
+        msgDiv.innerHTML = '<span style="color: #856404;">⚠️ ' + res.mensagem + '</span>';
+        carregarPreReservas();
+        carregarDashboard();
+      }
+    } catch (e) {
+      msgDiv.innerHTML = '<span style="color: red;">❌ ' + e.message + '</span>';
+    }
+  }
+
   async function buscarBateriasParaExpedicao() {
     var clienteBusca = document.getElementById('expBuscaCliente').value.trim();
     var msgDiv = document.getElementById('expMensagemBusca');
@@ -1094,6 +1415,7 @@
 
   async function confirmarExpedicao(btn) {
     var operador = document.getElementById('expOperador').value.trim();
+    var observacoes = document.getElementById('expObservacoes').value.trim();
     var msgConf = document.getElementById('expMensagemConfirmacao');
 
     if (!operador) return alert('Por favor, insira o nome do operador.');
@@ -1106,11 +1428,13 @@
       const res = await chamarBackend('processarExpedicaoLote', {
         operador: operador,
         cliente: clienteParaExpedir,
-        baterias: bateriasParaExpedir
+        baterias: bateriasParaExpedir,
+        observacoes: observacoes
       });
       if (res.sucesso) {
         msgConf.innerHTML = '<span style="color: green;">✅ ' + res.mensagem + '</span>';
         document.getElementById('expBuscaCliente').value = '';
+        document.getElementById('expObservacoes').value = '';
         setTimeout(function(){
           document.getElementById('expAreaResultado').style.display = 'none';
           document.getElementById('expMensagemBusca').innerHTML = '';
@@ -1189,17 +1513,19 @@
 
   async function enviarEntrada(btn) {
     var msgDiv = document.getElementById('entMensagem');
+    var trocaPlugVal = document.getElementById('chkPlugSim').checked ? 'Sim' : 'Não';
+    var statusComVal = document.getElementById('chkComFalha').checked ? 'Falha' : 'OK';
+
     var dados = {
       codigo: document.getElementById('entCodigo').value,
       operador: document.getElementById('entOperador').value,
       soh: document.getElementById('entSoh').value,
-      trocaPlug: document.getElementById('entPlug').value,
-      statusCom: document.getElementById('entCom').value,
-      observacoes: document.getElementById('entObs').value,
-      ehSemSN: document.getElementById('entSemSN').checked
+      trocaPlug: trocaPlugVal,
+      statusCom: statusComVal,
+      observacoes: document.getElementById('entObs').value
     };
 
-    if (!dados.codigo || (!dados.soh && !dados.ehSemSN)) {
+    if (!dados.codigo || !dados.soh) {
       return alert('Por favor, preencha o Código da bateria e o SOH Inicial.');
     }
 
@@ -1212,6 +1538,9 @@
       if(res.sucesso) {
         document.getElementById('entCodigo').value = '';
         document.getElementById('entSoh').value = '';
+        document.getElementById('entObs').value = '';
+        selecionarCheckboxPlug('Não');
+        selecionarCheckboxCom('OK');
         carregarDashboard();
         document.getElementById('entCodigo').focus();
       }
@@ -1231,8 +1560,7 @@
       sohPos: document.getElementById('posSohFim').value,
       paleteBase: document.getElementById('posPalete').value,
       posicao: document.getElementById('posPosicaoHidden').value,
-      observacoes: document.getElementById('posObs').value,
-      ehSemSN: document.getElementById('posSemSN').checked
+      observacoes: document.getElementById('posObs').value
     };
 
     if (!dados.codigo || !dados.sohPos) {
