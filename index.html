@@ -1130,7 +1130,7 @@
     }
   }
 
-  async function validarCodigoBase(campoInput, idDivMensagem) {
+async function validarCodigoBase(campoInput, idDivMensagem) {
     var valorLido = campoInput.value.trim();
     if (valorLido === '') return;
 
@@ -1153,16 +1153,10 @@
     var ehTelaPos = document.getElementById('telaPosManut').classList.contains('active');
     var ehTelaEntrada = document.getElementById('telaEntrada').classList.contains('active');
 
-    if (ehTelaEntrada) {
-      var msgEnt = document.getElementById(idDivMensagem);
-      msgEnt.innerHTML = '<span style="color: green;">✅ Serial capturado: <b>' + codigoBipado + '</b> (Pronto para ler SOH)</span>';
-      return;
-    }
-
     var msgDiv = document.getElementById(idDivMensagem);
-    msgDiv.innerHTML = '<span style="color: blue;">A verificar na Base de Dados...</span>';
+    msgDiv.innerHTML = '<span style="color: blue;">A verificar na Base de Dados e Status...</span>';
     
-    var modoEnvio = ehTelaPos ? 'pos' : 'movimentacao';
+    var modoEnvio = ehTelaEntrada ? 'inicial' : (ehTelaPos ? 'pos' : 'movimentacao');
 
     try {
       const resposta = await chamarBackend('buscarCodigo', {
@@ -1172,8 +1166,17 @@
       });
 
       if (resposta && resposta.encontrado) { 
-        if (resposta.duplicado) {
-          msgDiv.innerHTML = '<span style="color: #d39e00;">' + resposta.mensagem + '</span>';
+        if (resposta.bloqueado || resposta.duplicado) {
+          msgDiv.innerHTML = '<span style="color: #dc3545;">' + resposta.mensagem + '</span>';
+          campoInput.value = '';
+          if (ehTelaPos) {
+            document.getElementById('posSohIni').value = '';
+          }
+          return;
+        }
+
+        if (ehTelaEntrada) {
+          msgDiv.innerHTML = '<span style="color: green;">✅ Serial liberado: <b>' + codigoBipado + '</b> (Pronto para ler SOH)</span>';
         } else {
           msgDiv.innerHTML = '<span style="color: green;">✅ Válida (' + (resposta.descricao || '') + ')</span>'; 
         }
